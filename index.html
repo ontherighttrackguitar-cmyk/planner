@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Planificador de Plantaciones — KUNNA STUDIO</title>
+<style>
+  body { margin:0; font-family: sans-serif; }
+  .app { display: grid; grid-template-columns: 1fr 300px; height: 100vh; }
+  .stage-wrap { position: relative; background:#fff; }
+  svg#stage { width:100%; height:100%; background:#fff; }
+  .toolbar { position:absolute; top:10px; left:10px; background:#fff; padding:6px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.2); }
+  .sidebar { background:#f9f9f9; padding:10px; overflow:auto; }
+  .swatch { border:1px dashed #999; border-radius:8px; padding:6px; background:#fff; cursor:grab; display:grid; place-items:center; aspect-ratio:1; }
+  .swatch svg { width:100%; height:100%; }
+  .palette { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .item.selected > .hit { stroke:#1ea672; stroke-dasharray:3 2; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <div class="toolbar">
+      <button id="btnExportJSON">Exportar JSON</button>
+      <button id="btnImportJSON">Importar JSON</button>
+    </div>
+    <svg id="stage" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <g id="sym-agave"><circle cx="0" cy="0" r="12" stroke="green" fill="none"/><circle class="hit" cx="0" cy="0" r="14" fill="transparent"/></g>
+        <g id="sym-olivo"><circle cx="0" cy="0" r="14" stroke="green" fill="none"/><circle class="hit" cx="0" cy="0" r="16" fill="transparent"/></g>
+        <g id="sym-palmera"><circle cx="0" cy="0" r="10" stroke="green" fill="none"/><line x1="-10" y1="0" x2="10" y2="0" stroke="green"/><line x1="0" y1="-10" x2="0" y2="10" stroke="green"/><circle class="hit" cx="0" cy="0" r="16" fill="transparent"/></g>
+      </defs>
+      <!-- El plano se cargará como imagen externa -->
+      <image id="plan" href="plano.jpg" x="0" y="0" width="100%" height="100%" preserveAspectRatio="xMidYMid meet"/>
+      <g id="items"></g>
+    </svg>
+  </div>
+  <aside class="sidebar">
+    <h2>Biblioteca vegetal</h2>
+    <div class="palette" id="palette">
+      <div class="swatch" data-sym="sym-agave"><svg viewBox="-20 -20 40 40"><use href="#sym-agave"/></svg></div>
+      <div class="swatch" data-sym="sym-olivo"><svg viewBox="-20 -20 40 40"><use href="#sym-olivo"/></svg></div>
+      <div class="swatch" data-sym="sym-palmera"><svg viewBox="-20 -20 40 40"><use href="#sym-palmera"/></svg></div>
+    </div>
+  </aside>
+</div>
+<script>
+(function(){
+  const stage = document.getElementById('stage');
+  const items = document.getElementById('items');
+  const palette = document.getElementById('palette');
+  let ghost=null;
+  function clientToSvg(e){
+    const pt = stage.createSVGPoint();
+    pt.x=e.clientX; pt.y=e.clientY;
+    return pt.matrixTransform(stage.getScreenCTM().inverse());
+  }
+  function addItem(sym,x,y){
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.classList.add('item');
+    g.dataset.symbol=sym; g.dataset.r=0; g.dataset.s=1;
+    g.setAttribute('transform',`translate(${x} ${y}) rotate(0) scale(1)`);
+    const use=document.createElementNS('http://www.w3.org/2000/svg','use');
+    use.setAttribute('href','#'+sym); g.appendChild(use);
+    items.appendChild(g); return g;
+  }
+  palette.querySelectorAll('.swatch').forEach(s=>{
+    s.addEventListener('pointerdown',e=>{
+      const sym=s.dataset.sym; const p=clientToSvg(e);
+      ghost=addItem(sym,p.x,p.y); ghost.classList.add('ghost');
+      stage.setPointerCapture(e.pointerId);
+    });
+  });
+  stage.addEventListener('pointermove',e=>{
+    if(ghost){
+      const p=clientToSvg(e);
+      ghost.setAttribute('transform',`translate(${p.x} ${p.y}) rotate(0) scale(1)`);
+    }
+  });
+  stage.addEventListener('pointerup',e=>{
+    if(ghost) ghost.classList.remove('ghost'); ghost=null;
+  });
+})();
+</script>
+</body>
+</html>
